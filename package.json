@@ -1,0 +1,78 @@
+{
+  "name": "fieldkit",
+  "productName": "FieldKit",
+  "version": "0.3.12",
+  "description": "FieldKit — field service suite for owner-technicians: tickets, kanban, inventory, invoicing",
+  "main": "main.js",
+  "desktopName": "fieldkit.desktop",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "grove:refresh": "node scripts/refresh-grove.js",
+    "grove:build": "npm --prefix ../techtasker run build -w @grove/field && npm run grove:refresh"
+  },
+  "keywords": [
+    "electron",
+    "business",
+    "tickets",
+    "kanban",
+    "inventory",
+    "invoicing"
+  ],
+  "author": {
+    "name": "Johnathan Reynolds",
+    "company": "Synolvia Co. Technologies",
+    "email": "johnathan.reynolds@synolvia.co"
+  },
+  "homepage": "https://synolvia.co",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3"
+  },
+  "devDependencies": {
+    "electron": "^44.7.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.syco.fieldkit",
+    "productName": "FieldKit",
+    "npmRebuild": false,
+    "files": [
+      "**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.finance",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "rpm"
+      ],
+      "category": "Office",
+      "maintainer": "Johnathan Reynolds <johnathan.reynolds@synolvia.co>",
+      "vendor": "Synolvia Co. Technologies",
+      "icon": "build/icons",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "FieldKit",
+          "Comment": "Field service suite for owner-technicians",
+          "StartupWMClass": "fieldkit"
+        }
+      }
+    }
+  }
+}

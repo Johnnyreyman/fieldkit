@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.syco
+*.db
+*.AppImage
+*.rpm
+*.deb
+*.log
+.DS_Store
+Thumbs.db

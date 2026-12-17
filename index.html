@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FieldKit</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e2937; --accent:#22c55e; --text:#e2e8f0; --muted:#64748b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+    .sidebar { width:220px; background:#0b1220; border-right:1px solid #334155; padding:16px 12px; display:flex; flex-direction:column; overflow-y:auto; }
+    .sidebar .brand-block { margin-bottom:20px; }
+    .sidebar .brand { font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px; }
+    .sidebar .brand span { color:var(--accent); }
+    .sidebar .brand-biz { font-size:11px; color:var(--muted); line-height:1.3; margin-top:3px; overflow-wrap:anywhere; }
+    .sidebar .brand-biz:empty { display:none; }
+    .nav-btn { background:none; border:0; color:var(--text); padding:10px 12px; text-align:left; border-radius:6px; cursor:pointer; margin-bottom:2px; font-size:14px; }
+    .nav-btn:hover, .nav-btn.active { background:#1e2937; }
+    .main { flex:1; display:flex; flex-direction:column; }
+    .topbar { height:48px; background:#0b1220; border-bottom:1px solid #334155; display:flex; align-items:center; padding:0 16px; justify-content:space-between; font-size:13px; }
+    .content { padding:16px; overflow:auto; flex:1; }
+    .section { display:none; }
+    .section.active { display:block; }
+    /* Lock screen styles (MoneyVault inspired) */
+    .lockscreen { position:fixed; inset:0; background:#0b1220; display:flex; align-items:center; justify-content:center; z-index:200; }
+    .lock-card { background:var(--panel); padding:24px; border-radius:12px; width:100%; max-width:360px; border:1px solid #334155; }
+    .lock-pane { display:block; }
+    .lock-pane.hidden { display:none; }
+    .field { margin:10px 0; }
+    .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    .lockscreen .btn { width:100%; margin:4px 0; }
+    h1 { font-size:20px; margin:0 0 12px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+    .card { background:var(--panel); border-radius:8px; padding:12px; border:1px solid #334155; }
+    .btn { background:#334155; color:#fff; border:0; padding:8px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
+    .btn:hover { background:#475569; }
+    .btn.primary { background:var(--accent); color:#0f172a; font-weight:600; }
+    .btn.danger { background:#ef4444; }
+    .btn.small { padding:4px 8px; font-size:12px; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:8px 10px; text-align:left; border-bottom:1px solid #334155; font-size:13px; }
+    th { color:var(--muted); font-weight:500; }
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:100; }
+    .modal.active { display:flex; }
+    .modal .dialog { background:var(--panel); width:100%; max-width:520px; border-radius:10px; padding:16px; }
+    .field { margin-bottom:10px; }
+    .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+    input, select, textarea { width:100%; padding:8px 10px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; font-size:14px; }
+    .row { display:flex; gap:8px; }
+    .tag { font-size:11px; padding:1px 6px; border-radius:3px; background:#334155; }
+    .kanban { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; align-items:start; }
+    .kanban-col { min-width:0; display:flex; flex-direction:column; max-height:calc(100vh - 190px); background:#0b1220; border-radius:8px; padding:8px; border:1px solid #334155; }
+    .kanban-col h4 { margin:4px 8px 8px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:6px; flex:0 0 auto; }
+    .kanban-cards { flex:1 1 auto; overflow-y:auto; min-height:48px; padding-bottom:2px; }
+    .kanban-card { background:var(--panel); padding:8px; border-radius:6px; margin:6px 0; cursor:grab; border:1px solid #475569; }
+    .kanban-card.dragging { opacity:0.5; }
+    .kanban-card.card-ticket { border-left:3px solid var(--accent); }
+    .kanban-subhead { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); margin:8px 2px 2px; }
+    .summary-box { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 12px; margin:8px 0; font-size:13px; }
+    .summary-box summary { cursor:pointer; color:var(--accent); font-weight:600; }
+    .summary-box h5 { margin:10px 0 2px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+    .summary-box ul { margin:4px 0; padding-left:18px; }
+    .summary-box li { margin:2px 0; }
+    .muted { color:var(--muted); font-size:12px; }
+    .stat { font-size:28px; font-weight:700; }
+    .pill { padding:2px 8px; border-radius:999px; font-size:11px; }
+    .pill.open { background:#1e3a8a; color:#93c5fd; }
+    .pill.backlog { background:#334155; color:#cbd5e1; }
+    .pill.todo { background:#1e3a8a; color:#93c5fd; }
+    .pill.in_progress { background:#854d0e; color:#fde047; }
+    .pill.review { background:#5b21b6; color:#c4b5fd; }
+    .pill.resolved { background:#14532d; color:#86efac; }
+    .pill.closed { background:#334155; }
+    .pill.done { background:#14532d; color:#86efac; }
+    .appt-layout { display:grid; grid-template-columns:minmax(340px,1.05fr) minmax(320px,1fr); gap:16px; align-items:start; }
+    @media (max-width: 980px) { .appt-layout { grid-template-columns:1fr; } }
+    .appt-hero { background:linear-gradient(135deg,#14532d,#0f172a 60%); border:1px solid #334155; border-radius:10px; padding:18px; }
+    .appt-hero h1 { margin:0 0 4px; }
+    .appt-slots { display:flex; flex-wrap:wrap; gap:8px; max-height:230px; overflow:auto; padding:4px 2px; }
+    .appt-slot { background:#0f172a; border:1px solid #475569; color:var(--text); border-radius:999px; padding:7px 12px; font-size:12px; cursor:pointer; }
+    .appt-slot:hover { border-color:var(--accent); color:var(--accent); }
+    .appt-slot.active { background:var(--accent); border-color:var(--accent); color:#0f172a; font-weight:700; }
+    .appt-item { border-left:3px solid var(--accent); background:#0f172a; border-radius:6px; padding:10px 12px; margin:8px 0; }
+    .appt-item .when { color:var(--accent); font-size:12px; font-weight:600; }
+    .appt-day { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:14px 0 4px; }
+    .stale-badge { background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; border-radius:999px; padding:1px 7px; font-size:10px; margin-left:4px; white-space:nowrap; }
+    .cal-chip { display:inline-block; background:#1e293b; border:1px solid #475569; border-radius:999px; padding:2px 8px; font-size:11px; margin:2px 4px 2px 0; color:#cbd5e1; }
+    #app-toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); background:#14532d; color:#dcfce7; border:1px solid var(--accent); padding:10px 16px; border-radius:8px; font-size:13px; line-height:1.4; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:300; max-width:min(560px,calc(100vw - 32px)); text-align:center; }
+    #app-toast.show { opacity:1; transform:translate(-50%,0); }
+  </style>
+</head>
+<body>
+  <!-- LOCK SCREEN -->
+  <div id="lockscreen" class="lockscreen">
+    <div class="lock-card">
+      <div class="brand brand-lg" style="margin-bottom:16px">
+        <span class="brand-mark" style="font-size:28px">FK</span>
+        <div>
+          <h2 style="margin:0">FieldKit</h2>
+          <p class="muted" style="margin:2px 0 0">Encrypted local vault</p>
+        </div>
+      </div>
+
+      <div id="lock-start" class="lock-pane">
+        <button class="btn primary" id="btn-new-vault">Create new .syco vault</button>
+        <button class="btn" id="btn-open-vault">Open existing vault…</button>
+        <button class="btn" id="btn-open-last" style="display:none"></button>
+        <p class="muted" style="font-size:11px;margin-top:12px">All data is encrypted with your master password (AES-256-GCM + PBKDF2). Single file.</p>
+      </div>
+
+      <form id="lock-password" class="lock-pane hidden" autocomplete="off">
+        <p class="muted" id="lock-vault-name"></p>
+        <div class="field" id="create-name-field" style="display:none">
+          <label>Vault name</label>
+          <input type="text" id="input-vault-name" value="My Business" />
+        </div>
+        <div class="field">
+          <label>Master password</label>
+          <input type="password" id="input-lock-pass" required />
+        </div>
+        <div class="field" id="lock-confirm-field" style="display:none">
+          <label>Confirm password</label>
+          <input type="password" id="input-lock-pass2" />
+        </div>
+        <p class="muted danger" id="lock-error" style="display:none;color:#f87171"></p>
+        <div class="row" style="gap:8px">
+          <button type="button" class="btn" id="btn-lock-back">Back</button>
+          <button type="submit" class="btn primary" id="btn-lock-submit">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sidebar" id="app-sidebar" style="display:none">
+    <div class="brand-block">
+      <div class="brand"><span>Field</span>Kit</div>
+      <div id="brand-biz" class="brand-biz"></div>
+    </div>
+    <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+    <button class="nav-btn" data-section="tickets">Tickets</button>
+    <button class="nav-btn" data-section="kanban">Live Status</button>
+    <button class="nav-btn" data-section="inventory">Inventory</button>
+    <button class="nav-btn" data-section="invoices">Invoices</button>
+    <button class="nav-btn" data-section="clients">Clients</button>
+    <button class="nav-btn" data-section="products">Products</button>
+    <button class="nav-btn" data-section="time">Time</button>
+    <button class="nav-btn" data-section="appointments">Appointments</button>
+    <button class="nav-btn" data-section="technicians">Technicians</button>
+    <button class="nav-btn" data-section="shipping">Shipping</button>
+    <button class="nav-btn" data-section="settings">Settings</button>
+    <div style="flex:1"></div>
+    <div style="font-size:11px;padding:4px 8px">
+      <span id="vault-name" class="muted"></span><br>
+      <button class="btn small" onclick="lockVault()">Lock</button>
+      <button class="btn small" onclick="saveVault()">Save</button>
+      <button class="btn small" onclick="openFieldNotesSync()" style="margin-top:4px">FieldNotes Sync</button>
+    </div>
+  </div>
+
+  <div class="main" id="app-main" style="display:none">
+    <div class="topbar">
+      <div>
+        <span class="muted" style="font-size:12px;margin-right:6px">Active tech</span>
+        <select id="tech-dropdown" style="background:#0b1220;color:#fff;border:1px solid #334155;padding:4px 8px;border-radius:4px">
+          <option value="">No technicians</option>
+        </select>
+        <span id="top-title" style="margin-left:8px">Dashboard</span>
+      </div>
+      <div>
+        <button class="btn small" onclick="refreshAll()">Refresh</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div id="dashboard" class="section active">
+        <h1>Overview</h1>
+        <div class="grid">
+          <div class="card"><div class="muted">Open Tickets</div><div id="stat-tickets" class="stat">0</div></div>
+          <div class="card"><div class="muted">Technicians Active</div><div id="stat-tech" class="stat">0</div></div>
+          <div class="card"><div class="muted">Items in Stock</div><div id="stat-items" class="stat">0</div></div>
+          <div class="card"><div class="muted">Draft Invoices</div><div id="stat-invoices" class="stat">0</div></div>
+        </div>
+        <div style="margin-top:16px">
+          <h3 style="margin:8px 0">Recent Tickets</h3>
+          <div id="dash-tickets"></div>
+        </div>
+      </div>
+
+      <!-- TICKETS -->
+      <div id="tickets" class="section">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h1>Support Tickets</h1>
+          <div class="row" style="gap:6px">
+            <button class="btn primary" onclick="showNewTicket()">+ New Ticket</button>
+            <button class="btn" onclick="checkOnlineInquiries()" title="Search mail DB for emails sent to sytech@synolviaco.net with subject 'Online Inquiry: [Device Type]' and create as pending tickets">Check for inquiries</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assigned</th><th></th></tr></thead>
+          <tbody id="tickets-body"></tbody>
+        </table>
+        <div class="card" style="margin-top:12px">
+          <div class="muted">Grove Field walk</div>
+          <p class="muted" style="margin:4px 0 10px">Open a lightweight Grove Field window for a ticket. Finished notes post back to this ticket’s thread.</p>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="grove-ticket-select" aria-label="Ticket for Grove Field"></select>
+            <button class="btn" onclick="openGroveForSelectedTicket()">Open Grove Field</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE STATUS (kanban + tickets by status) -->
+      <div id="kanban" class="section">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <h1 style="margin-bottom:2px">Live Status</h1>
+            <p class="muted" style="margin:0">Tickets and cards grouped by status. Drag a ticket to a new status to log a comment.</p>
+          </div>
+          <button class="btn primary" onclick="showNewKanban()">+ Card</button>
+        </div>
+        <div class="kanban" id="kanban-board">
+          <!-- cols populated by js -->
+        </div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div id="inventory" class="section">
+        <div class="row" style="justify-content:space-between">
+          <h1>Inventory &amp; Devices</h1>
+          <button class="btn primary" onclick="showNewItem()">+ Item</button>
+        </div>
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>Price</th><th>Qty</th><th>Link</th><th>Assigned</th><th>Status</th><th></th></tr></thead>
+          <tbody id="inventory-body"></tbody>
+        </table>
+      </div>
+
+      <!-- INVOICES -->
+      <div id="invoices" class="section">
+        <div class="row" style="justify-content:space-between">
+          <h1>Invoices</h1>
+           <div>
+             <button class="btn primary" onclick="showNewInvoice()">+ Invoice</button>
+           </div>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Client</th><th>Status</th><th>Total</th><th></th></tr></thead>
+          <tbody id="invoices-body"></tbody>
+        </table>
+         <div id="invoice-detail" style="margin-top:12px;display:none" class="card"></div>
+       </div>
+
+       <!-- CLIENTS -->
+       <div id="clients" class="section">
+         <div class="row" style="justify-content:space-between">
+           <h1>Clients</h1>
+           <button class="btn primary" onclick="showNewClient()">+ Client</button>
+         </div>
+         <input type="text" id="client-search" placeholder="Search clients..." onkeyup="filterClients()" style="margin:8px 0;width:300px;max-width:100%">
+         <table>
+           <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th></th></tr></thead>
+           <tbody id="clients-body"></tbody>
+         </table>
+       </div>
+
+       <!-- PRODUCTS / SERVICES -->
+       <div id="products" class="section">
+         <div class="row" style="justify-content:space-between">
+           <h1>Products &amp; Services</h1>
+           <button class="btn primary" onclick="showNewProduct()">+ Product/Service</button>
+         </div>
+         <input type="text" id="product-search" placeholder="Search products/services..." onkeyup="filterProducts()" style="margin:8px 0;width:300px;max-width:100%">
+         <table>
+           <thead><tr><th>Name</th><th>Description</th><th>Price</th><th>Type</th><th></th></tr></thead>
+           <tbody id="products-body"></tbody>
+         </table>
+
+         <div class="row" style="justify-content:space-between;margin-top:28px">
+           <h2 style="margin:0">Discounts</h2>
+           <button class="btn primary" onclick="showNewDiscount()">+ Discount</button>
+         </div>
+         <div class="muted" style="margin:6px 0 8px">Define percent or amount-off discounts, then choose one when adding an invoice line.</div>
+         <table>
+           <thead><tr><th>Name</th><th>Type</th><th>Value</th><th></th></tr></thead>
+           <tbody id="discounts-body"></tbody>
+         </table>
+       </div>
+
+       <!-- TIME TRACKING -->
+       <div id="time" class="section">
+         <div class="row" style="justify-content:space-between">
+           <h1>Time Tracking</h1>
+           <button class="btn primary" onclick="startTimer()">Start Timer</button>
+         </div>
+         <div id="timer-display" style="font-size:24px;margin:8px 0">00:00:00</div>
+         <div class="row" style="margin-bottom:12px">
+           <select id="timer-client" style="flex:1"></select>
+           <input id="timer-product" list="timer-product-list" placeholder="Product/Service (search)" style="flex:1">
+           <datalist id="timer-product-list"></datalist>
+           <input id="timer-desc" placeholder="Description" style="flex:2">
+           <input id="timer-rate" type="number" placeholder="Rate $/hr" value="100" style="width:100px">
+           <button class="btn" onclick="stopTimer()">Stop &amp; Save</button>
+         </div>
+         <input type="text" id="time-search" placeholder="Search time by service, description or client..." oninput="filterTime()" style="margin:8px 0;width:340px;max-width:100%">
+         <table>
+           <thead><tr><th style="width:26px"></th><th>Date</th><th>Client</th><th>Ticket</th><th>Service / Product</th><th>Description</th><th>Hours</th><th>Hourly Rate</th><th>Amount</th><th></th></tr></thead>
+           <tbody id="time-body"></tbody>
+         </table>
+         <button class="btn" onclick="createInvoiceFromTime()" style="margin-top:8px">Create Invoice from Selected Time</button>
+          <button class="btn" onclick="setSelectedTimeRates()" style="margin-top:8px" title="Apply an hourly rate to the selected time entries">Set Hourly Rate for Selected</button>
+       </div>
+
+       <!-- APPOINTMENTS -->
+       <div id="appointments" class="section">
+         <div class="appt-hero">
+           <h1>Appointments</h1>
+           <p class="muted" style="margin:0">Schedule a tech using availability from Thunderbird / Betterbird, with smart openings inside your working hours. Booked visits are written into the selected calendar database.</p>
+           <div id="appt-cal-info" style="margin-top:8px"></div>
+         </div>
+         <div class="appt-layout" style="margin-top:14px">
+           <div class="card">
+             <h3 style="margin:0 0 10px">Schedule appointment</h3>
+             <div class="field"><label>Title</label><input id="appt-title" placeholder="On-site service call"></div>
+             <div class="row">
+               <div class="field" style="flex:1"><label>Client</label><select id="appt-client" onchange="onApptClientChange()"></select></div>
+               <div class="field" style="flex:1"><label>Ticket</label><select id="appt-ticket"></select></div>
+             </div>
+             <div class="row">
+               <div class="field" style="flex:1"><label>Technician</label><select id="appt-tech"></select></div>
+               <div class="field" style="width:130px"><label>Duration (min)</label><input id="appt-duration" type="number" min="15" step="15" value="60"></div>
+             </div>
+             <div class="row">
+               <div class="field" style="flex:1"><label>Date</label><input id="appt-date" type="date"></div>
+               <div class="field" style="width:130px"><label>Time</label><input id="appt-time" type="time" value="09:00"></div>
+             </div>
+             <div class="field"><label>Location</label>
+                <select id="appt-location-mode" onchange="onApptLocationModeChange()">
+                  <option value="customer">Customer address (from client file)</option>
+                  <option value="remote">Remote</option>
+                  <option value="other">Other / custom location</option>
+                </select>
+                <input id="appt-location" placeholder="Customer address or remote" style="margin-top:6px">
+              </div>
+             <div class="field"><label>Notes</label><textarea id="appt-notes" rows="2" placeholder="Details for the technician"></textarea></div>
+             <div class="row" style="margin-top:6px">
+               <button class="btn primary" onclick="bookAppointment()">Book appointment</button>
+               <button class="btn" onclick="findSmartSlots()">Find smart times</button>
+             </div>
+             <label class="muted" style="display:flex;align-items:center;gap:6px;margin-top:10px">
+               <input type="checkbox" id="appt-write-cal" checked>
+               Write appointment into the Thunderbird / Betterbird calendar
+             </label>
+             <div class="muted" id="appt-status" style="margin-top:8px"></div>
+           </div>
+           <div class="card">
+             <div class="row" style="justify-content:space-between;align-items:center">
+               <h3 style="margin:0">Smart openings</h3>
+               <button class="btn small" onclick="loadAppointments()">Refresh</button>
+             </div>
+             <p class="muted" style="margin:6px 0">Free slots avoid busy Thunderbird events and existing FieldKit appointments.</p>
+             <div id="appt-slots" class="appt-slots"><span class="muted">Choose a tech and press “Find smart times”.</span></div>
+           </div>
+         </div>
+         <div class="card" style="margin-top:14px">
+           <div class="row" style="justify-content:space-between;align-items:center">
+             <h3 style="margin:0">Suggested visits by ticket severity</h3>
+             <button class="btn small" onclick="loadAppointmentSuggestions(true)">Refresh</button>
+           </div>
+           <p class="muted" style="margin:6px 0">Open tickets are ranked by severity. Deadlines follow severity: urgent 1 day, high 2 days, normal 5 days, low 10 days.</p>
+           <div id="appt-suggestions"></div>
+         </div>
+         <div class="card" style="margin-top:14px">
+           <div class="row" style="justify-content:space-between;align-items:center">
+             <h3 style="margin:0 0 4px">Upcoming appointments</h3>
+             <select id="appt-list-tech" class="btn small" style="width:auto" onchange="renderAppointments()">
+               <option value="">All technicians</option>
+             </select>
+           </div>
+           <div id="appt-list"></div>
+         </div>
+       </div>
+
+       <!-- TECHNICIANS -->
+      <div id="technicians" class="section">
+        <div class="row" style="justify-content:space-between">
+          <h1>Technicians</h1>
+          <button class="btn primary" onclick="showNewTech()">+ Technician</button>
+        </div>
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Active</th><th></th></tr></thead>
+          <tbody id="tech-body"></tbody>
+        </table>
+      </div>
+
+      <!-- SHIPPING -->
+      <div id="shipping" class="section">
+        <div class="row" style="justify-content:space-between">
+          <h1>Shipping Log</h1>
+          <button class="btn primary" onclick="showNewShip()">+ Record Shipment</button>
+        </div>
+        <table>
+          <thead><tr><th>When</th><th>Item</th><th>To</th><th>Tracking</th><th>Status</th><th>Ticket</th><th></th></tr></thead>
+          <tbody id="shipping-body"></tbody>
+        </table>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="settings" class="section">
+        <h1>Business Settings</h1>
+        <p class="muted">Defaults used on invoices and outgoing email. Remembers across sessions in your vault.</p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:12px">
+          <div class="card">
+            <h3 style="margin:0 0 8px">Business Info</h3>
+            <div class="field"><label>Business name</label><input id="set-biz-name" placeholder="My Business LLC"></div>
+            <div class="field"><label>Email</label><input id="set-biz-email" type="email" placeholder="hello@mybusiness.com"></div>
+            <div class="field"><label>Phone</label><input id="set-biz-phone" placeholder="(555) 123-4567"></div>
+            <div class="field"><label>Address</label><textarea id="set-biz-address" rows="2" placeholder="123 Main St, City, State"></textarea></div>
+            <div class="field"><label>Website</label><input id="set-biz-website" placeholder="www.mybusiness.com"></div>
+            <div class="field"><label>Ticket deletion email response</label><textarea id="set-deletion-marker" rows="3" placeholder="Hi {name},
+
+Your ticket #{id} ({title}) has been deleted.
+
+If you need further assistance, reply to this email.
+
+Best regards"></textarea></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px">Tickets &amp; Appointments</h3>
+            <p class="muted" style="margin-top:0">Stale tickets show a red delete action in Tickets and Live Status. Appointment availability is read from, and booked visits are written into, the Thunderbird / Betterbird calendar selected below.</p>
+            <div class="field"><label>Delete ticket after this many days without an update (0 = off)</label><input id="set-stale-days" type="number" min="0" step="1" value="14"></div>
+            <div class="field"><label>Calendar source</label><select id="set-appt-source" onchange="onCalendarSourceChange()"><option value="">Auto-detect (all calendars)</option></select></div>
+            <div class="field"><label>Calendar</label><select id="set-appt-calendar"><option value="">All calendars (busy times)</option></select></div>
+            <div class="row">
+              <div class="field" style="flex:1"><label>Default duration (min)</label><input id="set-appt-duration" type="number" min="15" step="15" value="60"></div>
+              <div class="field" style="flex:1"><label>Buffer between visits (min)</label><input id="set-appt-buffer" type="number" min="0" step="5" value="15"></div>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1"><label>Smart schedule horizon (days)</label><input id="set-appt-horizon" type="number" min="1" step="1" value="14"></div>
+              <div class="field" style="flex:1"><label>Workday start</label><input id="set-appt-start" type="time" value="09:00"></div>
+              <div class="field" style="flex:1"><label>Workday end</label><input id="set-appt-end" type="time" value="17:00"></div>
+            </div>
+            <button class="btn" onclick="refreshCalendarOptions(true)">Detect calendars</button>
+            <div id="set-cal-status" class="muted" style="margin-top:6px"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px">Email Signature</h3>
+            <p class="muted" style="margin-top:0">Appended to ticket update emails sent from the app.</p>
+            <div class="field"><textarea id="set-biz-signature" rows="6" placeholder="Thanks,&#10;John Doe&#10;My Business LLC&#10;(555) 123-4567"></textarea></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px">Logo</h3>
+            <p class="muted" style="margin-top:0">Shown on invoices.</p>
+            <div id="set-logo-preview" style="min-height:60px;margin-bottom:8px;display:flex;align-items:center"></div>
+            <div class="row">
+              <button class="btn" onclick="pickLogo()">Upload Logo</button>
+              <button class="btn danger" onclick="removeLogo()">Remove</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px">Payment QR Code</h3>
+            <p class="muted" style="margin-top:0">Venmo / payment QR shown on invoices.</p>
+            <div id="set-qr-preview" style="min-height:80px;margin-bottom:8px;display:flex;align-items:center"></div>
+            <div class="row">
+              <button class="btn" onclick="pickQr()">Upload QR Code</button>
+              <button class="btn danger" onclick="removeQr()">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" onclick="saveSettings()">Save Settings</button>
+          <span id="set-status" class="muted"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal" class="modal" onclick="if(event.target.id==='modal') hideModal()">
+    <div class="dialog" onclick="event.stopImmediatePropagation()">
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="syco-crypto.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

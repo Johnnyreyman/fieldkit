@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=FieldKit
+Comment=Field service suite for owner-technicians: tickets, kanban, inventory, invoicing
+Exec=/home/johnathanr/bin/fieldkit
+Terminal=false
+Type=Application
+Icon=applications-office
+Categories=Office;Utility;
+StartupWMClass=FieldKit
