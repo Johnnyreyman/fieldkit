@@ -67,9 +67,9 @@ If you run a repair bench, mobile tech business, or small IT service operation, 
 
 ## Screenshots
 
-| Dashboard | Tickets |
-|---|---|
-| ![FieldKit dashboard](docs/fieldkit-dashboard.png) | ![FieldKit tickets view](docs/fieldkit-tickets.png) |
+| Dashboard | Tickets | Kanban |
+|---|---|---|
+| ![FieldKit dashboard](docs/fieldkit-dashboard.png) | ![FieldKit tickets view](docs/fieldkit-tickets.png) | ![FieldKit kanban board](docs/fieldkit-kanban.png) |
 
 ## Tech Stack
 
